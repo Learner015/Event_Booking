@@ -26,7 +26,7 @@ export default function Register() {
           onChange={(e) => setForm({ ...form, name: e.target.value })} />
         <input className="border w-full rounded p-2" placeholder="Email" type="email" required
           onChange={(e) => setForm({ ...form, email: e.target.value })} />
-        <input className="border w-full rounded p-2" placeholder="Password (min 6 chars)" type="password" required
+        <input className="border w-full rounded p-2" placeholder="Password (8+ chars, letter + number)" type="password" required
           onChange={(e) => setForm({ ...form, password: e.target.value })} />
         <button className="bg-indigo-600 text-white w-full py-2 rounded">Create account</button>
         <p className="text-sm">Have an account? <Link to="/login" className="text-indigo-600">Login</Link></p>

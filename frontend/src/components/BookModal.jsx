@@ -1,5 +1,6 @@
 import { useState } from "react";
 import api, { errMsg } from "../api/api";
+import { noNegative } from "../utils/inputs";
 
 export default function BookModal({ event, onClose, onDone }) {
   const [tickets, setTickets] = useState(1);
@@ -20,7 +21,7 @@ export default function BookModal({ event, onClose, onDone }) {
         <h3 className="text-lg font-semibold mb-2">Book: {event.name}</h3>
         <label className="text-sm">Number of tickets</label>
         <input
-          type="number" min="1" max={event.seats_available} value={tickets}
+          type="number" min="1" max={event.seats_available} value={tickets} onKeyDown={noNegative}
           onChange={(e) => setTickets(e.target.value)}
           className="border w-full rounded p-2 my-2"
         />

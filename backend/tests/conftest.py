@@ -6,10 +6,18 @@ from app.core import config
 
 config.BCRYPT_ROUNDS = 4  # fast hashing in tests; must be set before any hashing
 
+from app.core import rate_limit  # noqa: E402
 from app.core.database import Base, get_db, make_engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import User  # noqa: E402
 from tests.helpers import iso  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _fresh_rate_limits():
+    rate_limit.reset_all()
+    yield
+    rate_limit.reset_all()
 
 
 @pytest.fixture

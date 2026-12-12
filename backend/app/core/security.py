@@ -1,6 +1,8 @@
 """Password hashing and JWT helpers."""
 from datetime import datetime, timedelta, timezone
 
+from functools import lru_cache
+
 import bcrypt
 import jwt
 
@@ -31,3 +33,13 @@ def decode_access_token(token: str) -> dict:
         return jwt.decode(token, config.SECRET_KEY, algorithms=[config.ALGORITHM])
     except jwt.PyJWTError:
         raise Unauthorized("Invalid or expired token")
+
+
+@lru_cache(maxsize=1)
+def _dummy_hash() -> str:
+    return hash_password("not-a-real-password")
+
+
+def burn_password_check(password: str) -> None:
+    """Spend the same time as a real check, so login timing doesn't reveal which emails exist."""
+    verify_password(password, _dummy_hash())

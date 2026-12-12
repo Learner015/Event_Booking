@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.security import burn_password_check, create_access_token, hash_password, verify_password
 from app.errors import Conflict, Unauthorized
 from app.models import ROLE_USER, User
 from app.repositories.users import UserRepository
@@ -23,6 +23,9 @@ class AuthService:
 
     def login(self, data: LoginRequest) -> tuple[str, User]:
         user = self.users.get_by_email(data.email.strip().lower())
-        if user is None or not verify_password(data.password, user.password_hash):
+        if user is None:
+            burn_password_check(data.password)
+            raise Unauthorized("Invalid email or password")
+        if not verify_password(data.password, user.password_hash):
             raise Unauthorized("Invalid email or password")
         return create_access_token(user.id, user.role), user

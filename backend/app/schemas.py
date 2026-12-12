@@ -27,7 +27,7 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 class RegisterRequest(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     email: str
-    password: str = Field(min_length=6, max_length=72)
+    password: str = Field(min_length=8, max_length=72)
 
     @field_validator("email")
     @classmethod
@@ -35,6 +35,13 @@ class RegisterRequest(BaseModel):
         v = v.strip().lower()
         if not EMAIL_RE.match(v):
             raise ValueError("must be a valid email address")
+        return v
+
+    @field_validator("password")
+    @classmethod
+    def _strong_password(cls, v: str) -> str:
+        if not (re.search(r"[A-Za-z]", v) and re.search(r"\d", v)):
+            raise ValueError("must contain at least one letter and one number")
         return v
 
 
@@ -63,8 +70,8 @@ class EventIn(BaseModel):
     venue: str = Field(min_length=1, max_length=200)
     category: str = Field(min_length=1, max_length=50)
     date_time: UTCDateTime
-    price: float = Field(ge=0)
-    seats_available: int = Field(ge=0)
+    price: float = Field(ge=0, le=1_000_000, allow_inf_nan=False)
+    seats_available: int = Field(ge=0, le=1_000_000)
 
 
 class EventOut(EventIn):

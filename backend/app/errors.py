@@ -27,3 +27,11 @@ class NotFound(AppError):
 
 class Conflict(AppError):
     status_code = 409
+
+
+class TooManyRequests(AppError):
+    status_code = 429
+
+    def __init__(self, retry_after: int):
+        super().__init__("Too many requests. Please try again later.")
+        self.retry_after = retry_after

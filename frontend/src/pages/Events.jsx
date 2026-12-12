@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../api/api";
 import EventCard from "../components/EventCard";
+import { noNegative, stripMinus } from "../utils/inputs";
 import BookModal from "../components/BookModal";
 
 const empty = { name: "", venue: "", category: "", date_from: "", date_to: "", min_price: "", max_price: "" };
@@ -33,8 +34,10 @@ export default function Events() {
         </select>
         <input className={input} type="date" title="From date" value={filters.date_from} onChange={set("date_from")} />
         <input className={input} type="date" title="To date" value={filters.date_to} onChange={set("date_to")} />
-        <input className={input} type="number" placeholder="Min price" value={filters.min_price} onChange={set("min_price")} />
-        <input className={input} type="number" placeholder="Max price" value={filters.max_price} onChange={set("max_price")} />
+        <input className={input} type="number" min="0" placeholder="Min price" value={filters.min_price} onKeyDown={noNegative}
+          onChange={(e) => setFilters({ ...filters, min_price: stripMinus(e.target.value) })} />
+        <input className={input} type="number" min="0" placeholder="Max price" value={filters.max_price} onKeyDown={noNegative}
+          onChange={(e) => setFilters({ ...filters, max_price: stripMinus(e.target.value) })} />
         <div className="flex gap-2">
           <button onClick={() => load()} className="flex-1 bg-indigo-600 text-white rounded">Search</button>
           <button onClick={() => { setFilters(empty); load(empty); }} className="flex-1 border rounded">Reset</button>

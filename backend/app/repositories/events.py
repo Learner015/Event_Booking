@@ -6,6 +6,12 @@ from sqlalchemy.orm import Session
 from app.models import Event
 
 
+def _like(term: str) -> str:
+    """Escape LIKE wildcards so user input is matched literally."""
+    escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
+
+
 class EventRepository:
     def __init__(self, db: Session):
         self.db = db
@@ -39,9 +45,9 @@ class EventRepository:
         """Upcoming events (date_time > now), narrowed by any given filters."""
         query = select(Event).where(Event.date_time > now)
         if name:
-            query = query.where(Event.name.ilike(f"%{name}%"))
+            query = query.where(Event.name.ilike(_like(name), escape="\\"))
         if venue:
-            query = query.where(Event.venue.ilike(f"%{venue}%"))
+            query = query.where(Event.venue.ilike(_like(venue), escape="\\"))
         if category:
             query = query.where(func.lower(Event.category) == category.lower())
         if date_from:
