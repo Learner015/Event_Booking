@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.deps import get_current_user, require_admin
 from app.models import User
-from app.schemas import BookingOut, BookRequest, EventIn, EventOut, SeatsRequest
+from app.schemas import BookingOut, BookRequest, EventIn, EventOut, EventUpdate, SeatsRequest
 from app.services.booking_service import BookingService
 from app.services.event_service import EventService
 
@@ -46,7 +46,7 @@ def search_events(
 
 
 @router.put("/{event_id}", response_model=EventOut)
-def update_event(event_id: EventId, data: EventIn, db: Session = Depends(get_db), _: User = Depends(require_admin)):
+def update_event(event_id: EventId, data: EventUpdate, db: Session = Depends(get_db), _: User = Depends(require_admin)):
     return EventService(db).update(event_id, data)
 
 

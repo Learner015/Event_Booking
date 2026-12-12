@@ -44,7 +44,10 @@ export default function Admin() {
       date_time: new Date(form.date_time).toISOString(),
     };
     try {
-      if (editId) await api.put(`/events/${editId}`, body);
+      if (editId) {
+        delete body.seats_available; // seats are changed only via "+ Seats", so edits can't overwrite live bookings
+        await api.put(`/events/${editId}`, body);
+      }
       else await api.post("/events", body);
       notify("success", editId ? "Event updated" : "Event added");
       setForm(blank);
@@ -113,7 +116,8 @@ export default function Admin() {
         <input className={input} type="datetime-local" required value={form.date_time} onChange={set("date_time")} />
         <input className={input} type="number" min="0" step="any" placeholder="Price" required
           value={form.price} onKeyDown={noNegative} onChange={set("price")} />
-        <input className={input} type="number" min="0" step="1" placeholder="Seats" required
+        <input className={input} type="number" min="0" step="1" placeholder="Seats" required={!editId} disabled={!!editId}
+          title={editId ? "Use + Seats to change seats" : ""}
           value={form.seats_available} onKeyDown={noNegative} onChange={set("seats_available")} />
         <button className="bg-indigo-600 text-white rounded">{editId ? "Update" : "Add Event"}</button>
       </form>

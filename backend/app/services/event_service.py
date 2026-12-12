@@ -8,7 +8,7 @@ from app.errors import BadRequest, Conflict, NotFound
 from app.models import Event
 from app.repositories.bookings import BookingRepository
 from app.repositories.events import EventRepository
-from app.schemas import EventIn
+from app.schemas import EventIn, EventUpdate
 from app.validators import require_positive_int
 
 
@@ -40,12 +40,15 @@ class EventService:
             raise self._duplicate_code(data.code)
         return event
 
-    def update(self, event_id: int, data: EventIn) -> Event:
+    def update(self, event_id: int, data: EventUpdate) -> Event:
         event = self._get_or_404(event_id)
         existing = self.events.get_by_code(data.code)
         if existing and existing.id != event.id:
             raise self._duplicate_code(data.code)
-        for field, value in data.model_dump().items():
+        changes = data.model_dump()
+        if changes["seats_available"] is None:  # not sent -> keep the live seat count
+            del changes["seats_available"]
+        for field, value in changes.items():
             setattr(event, field, value)
         try:
             self.db.commit()

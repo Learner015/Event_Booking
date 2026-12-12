@@ -41,6 +41,21 @@ def test_admin_can_update_event(client, admin_headers, make_event):
     assert res.json()["name"] == "Renamed" and res.json()["price"] == 250
 
 
+def test_update_without_seats_keeps_live_seat_count(client, admin_headers, user_headers, make_event):
+    event = make_event(seats_available=10).json()
+    client.post(f"/api/events/{event['id']}/book", json={"tickets": 3}, headers=user_headers)
+    stale = {k: v for k, v in event.items() if k not in ("id", "seats_available")}  # form opened before the booking
+    res = client.put(f"/api/events/{event['id']}", json={**stale, "name": "Renamed"}, headers=admin_headers)
+    assert res.status_code == 200
+    assert res.json()["name"] == "Renamed" and res.json()["seats_available"] == 7
+
+
+def test_update_with_seats_still_sets_them(client, admin_headers, make_event):
+    event = make_event(seats_available=10).json()
+    res = client.put(f"/api/events/{event['id']}", json={**event, "seats_available": 25}, headers=admin_headers)
+    assert res.json()["seats_available"] == 25
+
+
 def test_update_keeping_own_code_is_allowed(client, admin_headers, make_event):
     event = make_event(code="SAME").json()
     res = client.put(f"/api/events/{event['id']}", json=event, headers=admin_headers)

@@ -74,6 +74,13 @@ class EventIn(BaseModel):
     seats_available: int = Field(ge=0, le=1_000_000)
 
 
+class EventUpdate(EventIn):
+    """Update payload. `seats_available` is optional: leaving it out keeps the live seat count,
+    so editing details from a stale form can never erase bookings made in the meantime
+    (use add-seats to change seats)."""
+    seats_available: int | None = Field(default=None, ge=0, le=1_000_000)
+
+
 class EventOut(EventIn):
     model_config = ConfigDict(from_attributes=True)
     id: int
