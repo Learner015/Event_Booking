@@ -1,0 +1,67 @@
+from datetime import datetime
+
+from sqlalchemy import func, select, update
+from sqlalchemy.orm import Session
+
+from app.models import Event
+
+
+class EventRepository:
+    def __init__(self, db: Session):
+        self.db = db
+
+    def get(self, event_id: int) -> Event | None:
+        return self.db.get(Event, event_id)
+
+    def get_by_code(self, code: str) -> Event | None:
+        return self.db.scalar(select(Event).where(Event.code == code))
+
+    def add(self, event: Event) -> Event:
+        self.db.add(event)
+        self.db.flush()
+        return event
+
+    def delete(self, event: Event) -> None:
+        self.db.delete(event)
+
+    def search(
+        self,
+        now: datetime,
+        *,
+        name: str | None = None,
+        venue: str | None = None,
+        category: str | None = None,
+        date_from: datetime | None = None,
+        date_to: datetime | None = None,
+        min_price: float | None = None,
+        max_price: float | None = None,
+    ) -> list[Event]:
+        """Upcoming events (date_time > now), narrowed by any given filters."""
+        query = select(Event).where(Event.date_time > now)
+        if name:
+            query = query.where(Event.name.ilike(f"%{name}%"))
+        if venue:
+            query = query.where(Event.venue.ilike(f"%{venue}%"))
+        if category:
+            query = query.where(func.lower(Event.category) == category.lower())
+        if date_from:
+            query = query.where(Event.date_time >= date_from)
+        if date_to:
+            query = query.where(Event.date_time < date_to)
+        if min_price is not None:
+            query = query.where(Event.price >= min_price)
+        if max_price is not None:
+            query = query.where(Event.price <= max_price)
+        return list(self.db.scalars(query.order_by(Event.date_time)))
+
+    def list_upcoming(self, now: datetime) -> list[Event]:
+        return self.search(now)
+
+    def reserve_seats(self, event_id: int, count: int) -> bool:
+        """Atomically take seats. The WHERE clause stops overselling under concurrency."""
+        result = self.db.execute(
+            update(Event)
+            .where(Event.id == event_id, Event.seats_available >= count)
+            .values(seats_available=Event.seats_available - count)
+        )
+        return result.rowcount == 1

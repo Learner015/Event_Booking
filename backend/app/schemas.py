@@ -1,0 +1,94 @@
+"""Request/response schemas (Pydantic)."""
+import re
+from datetime import datetime, timezone
+from typing import Annotated, Any
+
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, PlainSerializer, field_validator
+
+
+def _to_naive_utc(value: datetime) -> datetime:
+    if value.tzinfo is not None:
+        return value.astimezone(timezone.utc).replace(tzinfo=None)
+    return value
+
+
+def _to_iso_z(value: datetime) -> str:
+    return value.replace(tzinfo=None).isoformat() + "Z"
+
+
+# Input: any ISO datetime -> naive UTC. Output: ISO string ending in "Z".
+UTCDateTime = Annotated[
+    datetime, AfterValidator(_to_naive_utc), PlainSerializer(_to_iso_z, return_type=str, when_used="json")
+]
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+class RegisterRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    email: str
+    password: str = Field(min_length=6, max_length=72)
+
+    @field_validator("email")
+    @classmethod
+    def _valid_email(cls, v: str) -> str:
+        v = v.strip().lower()
+        if not EMAIL_RE.match(v):
+            raise ValueError("must be a valid email address")
+        return v
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str
+    email: str
+    role: str
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut
+
+
+class EventIn(BaseModel):
+    code: str = Field(min_length=1, max_length=50)
+    name: str = Field(min_length=1, max_length=200)
+    venue: str = Field(min_length=1, max_length=200)
+    category: str = Field(min_length=1, max_length=50)
+    date_time: UTCDateTime
+    price: float = Field(ge=0)
+    seats_available: int = Field(ge=0)
+
+
+class EventOut(EventIn):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+
+
+# `Any` so that bad values (0, -1, 1.5, "abc") reach the service,
+# which rejects them with a clear message instead of a generic 422.
+class BookRequest(BaseModel):
+    tickets: Any
+
+
+class SeatsRequest(BaseModel):
+    seats: Any
+
+
+class BookingOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    event_id: int
+    event_name: str
+    event_date_time: UTCDateTime
+    tickets: int
+    total_price: float
+    booked_at: UTCDateTime
+    status: str
