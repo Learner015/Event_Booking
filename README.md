@@ -81,9 +81,14 @@ event times are stored as UTC and sent as ISO strings ending in `Z`.
 Refer Screenshot folder for related images.
 
 ## My AI Usage
-_Write this yourself, honestly. Required points:_
-- **Tools used:** (e.g. Claude, Copilot ...)
-- **How I used them:** (e.g. planning, generating boilerplate, writing tests, debugging)
-- **Reflection:** how AI changed your workflow, what you checked or changed yourself.
+Tools used: Claude (Anthropic), through the Claude chat interface.
 
-AI chat history is in the `prompts/` folder.
+How I used it:
+- Planned the architecture and chose the stack (FastAPI, SQLAlchemy/SQLite, React, Tailwind).
+- Generated most of the backend (routers, services, repositories), the test suite and the React frontend.
+- Got help with setup, debugging and running the project locally.
+
+Why: Because of the limited time available for this assessment, I relied heavily on AI to build the complete solution quickly.
+
+Process disclosure: The tests and the implementation were generated together, so the commit history does not show a strict Red → Green → Refactor cycle, and I did not recreate one artificially. I reviewed the code, ran the full test suite (62 tests passing, 95% coverage) and tested the application manually. Every AI-assisted commit has a Co-authored-by trailer.
+
