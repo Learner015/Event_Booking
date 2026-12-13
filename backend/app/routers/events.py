@@ -1,4 +1,3 @@
-from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, Query, Response
@@ -32,8 +31,8 @@ def search_events(
     name: str | None = None,
     venue: str | None = None,
     category: str | None = None,
-    date_from: date | None = None,
-    date_to: date | None = None,
+    date_from: str | None = Query(None, max_length=40),
+    date_to: str | None = Query(None, max_length=40),
     min_price: float | None = Query(None, ge=0),
     max_price: float | None = Query(None, ge=0),
     db: Session = Depends(get_db),

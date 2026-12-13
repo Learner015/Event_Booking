@@ -195,3 +195,41 @@ def test_add_seats_rejects_invalid_numbers(client, admin_headers, make_event):
 def test_add_seats_unknown_event(client, admin_headers):
     res = client.post("/api/events/999/add-seats", json={"seats": 5}, headers=admin_headers)
     assert res.status_code == 404
+
+
+# ---------- search: date bounds & time zones ----------
+def test_search_with_exact_instant_bounds(client, user_headers, make_event):
+    make_event(code="A", date_time=iso(5))
+    before, after = iso(4), iso(6)
+    assert _search(client, user_headers, date_from=before, date_to=after) == ["A"]
+    assert _search(client, user_headers, date_from=after) == []
+    assert _search(client, user_headers, date_to=before) == []
+
+
+def test_search_uses_the_users_local_day_not_utc(client, user_headers, make_event):
+    # 2026-12-23 22:00 UTC is already 2026-12-24 03:30 in India (+05:30).
+    day = datetime.now(timezone.utc) + timedelta(days=40)
+    event_utc = day.replace(hour=22, minute=0, second=0, microsecond=0)
+    make_event(code="LATE", date_time=event_utc.isoformat())
+    local_next = (event_utc + timedelta(hours=5, minutes=30)).date()
+    ist = timezone(timedelta(hours=5, minutes=30))
+
+    def local_day(d, end=False):
+        t = datetime(d.year, d.month, d.day, 23, 59, 59, tzinfo=ist) if end else datetime(d.year, d.month, d.day, tzinfo=ist)
+        return t.isoformat()
+
+    assert _search(client, user_headers, date_from=local_day(local_next), date_to=local_day(local_next, True)) == ["LATE"]
+    prev = local_next - timedelta(days=1)
+    assert _search(client, user_headers, date_from=local_day(prev), date_to=local_day(prev, True)) == []
+
+
+def test_search_single_day_with_date_only_values(client, user_headers, make_event):
+    make_event(code="A", date_time=iso(5))
+    day = (datetime.now(timezone.utc) + timedelta(days=5)).date().isoformat()
+    assert _search(client, user_headers, date_from=day, date_to=day) == ["A"]
+
+
+def test_search_rejects_bad_or_reversed_dates(client, user_headers):
+    assert client.get("/api/events/search", params={"date_from": "not-a-date"}, headers=user_headers).status_code == 400
+    res = client.get("/api/events/search", params={"date_from": "2030-01-10", "date_to": "2030-01-01"}, headers=user_headers)
+    assert res.status_code == 400

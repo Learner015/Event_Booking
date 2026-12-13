@@ -1,4 +1,4 @@
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timezone
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -10,6 +10,24 @@ from app.repositories.bookings import BookingRepository
 from app.repositories.events import EventRepository
 from app.schemas import EventIn, EventUpdate
 from app.validators import require_positive_int
+
+
+def _parse_bound(value: str) -> datetime:
+    """Turn a search date bound into a naive-UTC datetime.
+
+    - "2026-12-24"            -> that whole UTC day (start for date_from, end for date_to)
+    - "2026-12-24T00:00:00+05:30" / "...Z" -> that exact instant, so the UI can send the
+      user's *local* day boundaries and filtering matches what they see.
+    """
+    try:
+        if "T" in value:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if parsed.tzinfo is not None:
+                parsed = parsed.astimezone(timezone.utc).replace(tzinfo=None)
+            return parsed
+        return datetime.combine(date.fromisoformat(value), time.min)
+    except ValueError:
+        raise BadRequest(f"Invalid date '{value}'. Use YYYY-MM-DD or an ISO date-time")
 
 
 class EventService:
@@ -67,10 +85,13 @@ class EventService:
     def list_upcoming(self) -> list[Event]:
         return self.events.list_upcoming(utcnow())
 
-    def search(self, *, date_from: date | None = None, date_to: date | None = None, **filters) -> list[Event]:
-        start = datetime.combine(date_from, time.min) if date_from else None
-        # date_to is inclusive, so search up to the start of the next day.
-        end = datetime.combine(date_to + timedelta(days=1), time.min) if date_to else None
+    def search(self, *, date_from: str | None = None, date_to: str | None = None, **filters) -> list[Event]:
+        start = _parse_bound(date_from) if date_from else None
+        end = _parse_bound(date_to) if date_to else None
+        if end is not None and "T" not in date_to:
+            end = datetime.combine(end.date(), time.max)  # date-only upper bound = end of that day
+        if start and end and start > end:
+            raise BadRequest("date_from must not be after date_to")
         return self.events.search(utcnow(), date_from=start, date_to=end, **filters)
 
     def add_seats(self, event_id: int, seats) -> Event:

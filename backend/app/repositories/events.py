@@ -53,7 +53,7 @@ class EventRepository:
         if date_from:
             query = query.where(Event.date_time >= date_from)
         if date_to:
-            query = query.where(Event.date_time < date_to)
+            query = query.where(Event.date_time <= date_to)
         if min_price is not None:
             query = query.where(Event.price >= min_price)
         if max_price is not None:
