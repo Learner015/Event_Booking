@@ -78,7 +78,7 @@ event times are stored as UTC and sent as ISO strings ending in `Z`.
 **Known limits:** the rate limiter is in-memory (use Redis with several servers), and the token is kept in `localStorage` (an httpOnly cookie plus CSRF protection would be stronger).
 
 ## Screenshots
-_Add screenshots of the final app here (login, events, booking modal, my bookings, admin)._
+Refer Screenshot folder for related images.
 
 ## My AI Usage
 _Write this yourself, honestly. Required points:_
