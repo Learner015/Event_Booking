@@ -1,5 +1,5 @@
-........................................................................ [ 84%]
-.............                                                            [100%]
+........................................................................ [ 78%]
+....................                                                     [100%]
 =============================== warnings summary ===============================
 ../../../../tmp/venv/lib/python3.12/site-packages/fastapi/testclient.py:1
   /tmp/venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
@@ -16,27 +16,28 @@ app/core/__init__.py                  0      0   100%
 app/core/clock.py                     3      0   100%
 app/core/config.py                   26      1    96%   28
 app/core/database.py                 15      4    73%   23-27
+app/core/money.py                     7      0   100%
 app/core/rate_limit.py               45      7    84%   28, 31, 37-38, 61-63
 app/core/security.py                 28      2    93%   21-22
 app/deps.py                          21      1    95%   24
 app/errors.py                        20      0   100%
 app/main.py                          41      4    90%   19-22
-app/models.py                        42      0   100%
+app/models.py                        49      0   100%
 app/repositories/__init__.py          0      0   100%
-app/repositories/bookings.py         17      0   100%
-app/repositories/events.py           42      0   100%
+app/repositories/bookings.py         20      0   100%
+app/repositories/events.py           47      0   100%
 app/repositories/users.py            14      0   100%
 app/routers/__init__.py               0      0   100%
 app/routers/auth.py                  18      0   100%
 app/routers/bookings.py              16      0   100%
 app/routers/events.py                33      0   100%
-app/schemas.py                       69      0   100%
+app/schemas.py                       76      0   100%
 app/seed.py                          12      6    50%   10-16
 app/services/__init__.py              0      0   100%
 app/services/auth_service.py         25      0   100%
-app/services/booking_service.py      44      2    95%   31-32
-app/services/event_service.py        82      6    93%   56-58, 73-75
+app/services/booking_service.py      46      0   100%
+app/services/event_service.py        87      6    93%   63-65, 80-82
 app/validators.py                     8      0   100%
 ---------------------------------------------------------------
-TOTAL                               621     33    95%
-85 passed, 1 warning in 5.85s
+TOTAL                               657     31    95%
+92 passed, 1 warning in 6.83s

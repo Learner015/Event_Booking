@@ -1,0 +1,9 @@
+ RUN  v5.1.2 /home/claude/event-booking/frontend
+ ✓ src/pages/Login.test.jsx (2 tests) 129ms
+ ✓ src/components/EventCard.test.jsx (3 tests) 122ms
+ ✓ src/components/RouteGuards.test.jsx (4 tests) 47ms
+ ✓ src/utils/inputs.test.js (3 tests) 7ms
+ Test Files  4 passed (4)
+      Tests  12 passed (12)
+   Start at  06:06:30
+   Duration  4.10s (environment 65%, setup 12%, import 10%, tests 9%, transform 3%, worker 1%)

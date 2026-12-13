@@ -1,9 +1,14 @@
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.models import Event
+
+
+def _cents(amount: float) -> float:
+    return float(Decimal(str(amount)) * 100)
 
 
 def _like(term: str) -> str:
@@ -55,9 +60,9 @@ class EventRepository:
         if date_to:
             query = query.where(Event.date_time <= date_to)
         if min_price is not None:
-            query = query.where(Event.price >= min_price)
+            query = query.where(Event.price_cents >= _cents(min_price))
         if max_price is not None:
-            query = query.where(Event.price <= max_price)
+            query = query.where(Event.price_cents <= _cents(max_price))
         return list(self.db.scalars(query.order_by(Event.date_time)))
 
     def list_upcoming(self, now: datetime) -> list[Event]:
@@ -71,3 +76,13 @@ class EventRepository:
             .values(seats_available=Event.seats_available - count)
         )
         return result.rowcount == 1
+
+    def adjust_seats(self, event_id: int, delta: int) -> None:
+        """Atomically add (or remove) seats in SQL: `seats = seats + delta`.
+
+        Doing the arithmetic in the database, not in Python, means two simultaneous
+        requests can never overwrite each other's change (no lost updates).
+        """
+        self.db.execute(
+            update(Event).where(Event.id == event_id).values(seats_available=Event.seats_available + delta)
+        )

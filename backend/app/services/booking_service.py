@@ -35,7 +35,7 @@ class BookingService:
             user_id=user.id,
             event_id=event.id,
             tickets=tickets,
-            total_price=round(event.price * tickets, 2),  # price at booking time
+            total_cents=event.price_cents * tickets,  # exact: price at booking time x tickets
             booked_at=utcnow(),
             status=STATUS_CONFIRMED,
         )
@@ -57,7 +57,10 @@ class BookingService:
         if booking.event.date_time <= utcnow():
             raise BadRequest("Cannot cancel a booking after the event has started")
 
-        booking.status = STATUS_CANCELLED
-        booking.event.seats_available += booking.tickets  # return the seats
+        # Flip the status atomically: if two cancels race, only one wins, so seats return once.
+        if not self.bookings.mark_cancelled(booking.id):
+            self.db.rollback()
+            raise BadRequest("Booking is already cancelled")
+        self.events.adjust_seats(booking.event_id, booking.tickets)  # return the seats
         self.db.commit()
         return booking

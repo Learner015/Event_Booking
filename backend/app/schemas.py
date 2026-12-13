@@ -3,6 +3,7 @@ import re
 from datetime import datetime, timezone
 from typing import Annotated, Any
 
+from app.core.money import has_at_most_two_decimals
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, PlainSerializer, field_validator
 
 
@@ -72,6 +73,14 @@ class EventIn(BaseModel):
     date_time: UTCDateTime
     price: float = Field(ge=0, le=1_000_000, allow_inf_nan=False)
     seats_available: int = Field(ge=0, le=1_000_000)
+
+
+    @field_validator("price")
+    @classmethod
+    def _two_decimals(cls, v: float) -> float:
+        if not has_at_most_two_decimals(v):
+            raise ValueError("must have at most 2 decimal places")
+        return v
 
 
 class EventUpdate(EventIn):

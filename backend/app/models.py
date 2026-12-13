@@ -1,10 +1,11 @@
 """Database models."""
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.clock import utcnow
+from app.core.money import from_cents
 from app.core.database import Base
 
 ROLE_USER = "user"
@@ -32,8 +33,12 @@ class Event(Base):
     venue: Mapped[str] = mapped_column(String(200))
     category: Mapped[str] = mapped_column(String(50), index=True)
     date_time: Mapped[datetime] = mapped_column(DateTime, index=True)  # naive UTC
-    price: Mapped[float] = mapped_column(Float)
+    price_cents: Mapped[int] = mapped_column(Integer)  # money is stored as integer cents
     seats_available: Mapped[int] = mapped_column(Integer)
+
+    @property
+    def price(self) -> float:
+        return from_cents(self.price_cents)
 
 
 class Booking(Base):
@@ -43,11 +48,15 @@ class Booking(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     event_id: Mapped[int] = mapped_column(ForeignKey("events.id"), index=True)
     tickets: Mapped[int] = mapped_column(Integer)
-    total_price: Mapped[float] = mapped_column(Float)  # price at booking time x tickets
+    total_cents: Mapped[int] = mapped_column(Integer)  # price at booking time x tickets
     booked_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     status: Mapped[str] = mapped_column(String(20), default=STATUS_CONFIRMED)
 
     event: Mapped[Event] = relationship()
+
+    @property
+    def total_price(self) -> float:
+        return from_cents(self.total_cents)
 
     @property
     def event_name(self) -> str:

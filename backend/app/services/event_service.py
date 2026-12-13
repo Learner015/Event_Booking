@@ -4,6 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.clock import utcnow
+from app.core.money import to_cents
 from app.errors import BadRequest, Conflict, NotFound
 from app.models import Event
 from app.repositories.bookings import BookingRepository
@@ -46,10 +47,16 @@ class EventService:
     def _duplicate_code(code: str) -> Conflict:
         return Conflict(f"Event code '{code}' already exists")
 
+    @staticmethod
+    def _to_columns(values: dict) -> dict:
+        """API price (e.g. 19.99) -> stored integer cents."""
+        values["price_cents"] = to_cents(values.pop("price"))
+        return values
+
     def create(self, data: EventIn) -> Event:
         if self.events.get_by_code(data.code):
             raise self._duplicate_code(data.code)
-        event = Event(**data.model_dump())
+        event = Event(**self._to_columns(data.model_dump()))
         try:
             self.events.add(event)
             self.db.commit()
@@ -63,7 +70,7 @@ class EventService:
         existing = self.events.get_by_code(data.code)
         if existing and existing.id != event.id:
             raise self._duplicate_code(data.code)
-        changes = data.model_dump()
+        changes = self._to_columns(data.model_dump())
         if changes["seats_available"] is None:  # not sent -> keep the live seat count
             del changes["seats_available"]
         for field, value in changes.items():
@@ -97,6 +104,6 @@ class EventService:
     def add_seats(self, event_id: int, seats) -> Event:
         seats = require_positive_int(seats, "Seats to add must be a whole number of at least 1")
         event = self._get_or_404(event_id)
-        event.seats_available += seats
+        self.events.adjust_seats(event.id, seats)  # atomic in SQL, no read-modify-write
         self.db.commit()
-        return event
+        return event  # expired by the commit, so it reloads with the new seat count
