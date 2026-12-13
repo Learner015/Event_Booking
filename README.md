@@ -43,7 +43,7 @@ API URL defaults to `http://localhost:8000/api` (override with `VITE_API_URL`).
 cd backend
 pytest --cov=app --cov-report=term-missing
 ```
-Latest result: **62 passed, 95% coverage** (see `backend/test-report.txt`).
+Latest result: **92 passed, 95% coverage** (see `backend/test-report.txt`).
 Tests use a real on-disk SQLite file per test, not an in-memory DB.
 
 ## API
